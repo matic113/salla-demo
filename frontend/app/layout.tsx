@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { TenantProvider } from "@/lib/tenant-context";
+import { fetchTenant } from "@/lib/tenant";
+import { headers } from "next/headers";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -17,17 +20,32 @@ export const metadata: Metadata = {
   description: "A demo project for Salla Clone",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const headersList = await headers();
+  const subdomain = headersList.get("x-subdomain");
+
+  let tenant = null;
+  let error = null;
+
+  if (subdomain) {
+    tenant = await fetchTenant(subdomain);
+    if (!tenant) {
+      error = "Tenant not found";
+    }
+  }
+
   return (
     <html lang="en">
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        {children}
+        <TenantProvider tenant={tenant} loading={false} error={error}>
+          {children}
+        </TenantProvider>
       </body>
     </html>
   );
